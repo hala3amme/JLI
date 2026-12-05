@@ -22,3 +22,11 @@ export async function api<T = unknown>(method: string, url: string, body?: unkno
 export const get = <T,>(url: string) => api<T>('GET', url);
 export const post = <T,>(url: string, body: unknown = {}) => api<T>('POST', url, body);
 export const put = <T,>(url: string, body: unknown) => api<T>('PUT', url, body);
+
+export async function uploadFile<T = unknown>(url: string, body: Blob): Promise<T> {
+  const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream' }, body });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new ApiError(res.status, (Array.isArray(data?.message) ? data.message.join('، ') : data?.message) ?? 'فشل الرفع');
+  return data as T;
+}

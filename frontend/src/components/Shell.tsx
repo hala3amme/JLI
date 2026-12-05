@@ -32,6 +32,8 @@ export default function Shell() {
           <p className="px-3 pb-1 text-xs text-gold">البداية اليومية</p>
           <NavLink to="/" end className={link}>مطلوب منك الآن</NavLink>
 
+          <NavLink to="/minutes" className={link}>المحاضر</NavLink>
+
           <p className="px-3 pb-1 pt-4 text-xs text-gold">مساحات العمل</p>
           {ref?.committees
             .filter((c) => me.isSecretariat || me.memberships.some((m) => m.committeeCode === c.code || m.committeeCode === '*') || me.permissions.includes(13))
@@ -46,6 +48,7 @@ export default function Shell() {
           {me.isSecretariat && (
             <>
               <p className="px-3 pb-1 pt-4 text-xs text-gold">غرفة أمانة السر</p>
+              <NavLink to="/inbox" className={link}>صندوق الاعتماد</NavLink>
               <NavLink to="/members" className={link}>الأعضاء</NavLink>
               <NavLink to="/reviews" className={link}>مراجعة الصلاحيات</NavLink>
               <NavLink to="/audit" className={link}>سجل التدقيق</NavLink>

@@ -20,7 +20,7 @@ cp backend/.env.example backend/.env         # then set APP_ENCRYPTION_KEY (open
 pnpm --filter @jli/shared build
 pnpm --filter @jli/backend create-admin <username> "<الاسم>" "<temp password 10+ chars>"
 pnpm dev                                     # backend :3001, frontend :5173 (proxies /api)
-pnpm --filter @jli/backend test              # 98 tests against the real jli_test database (needs pnpm db:up)
+pnpm --filter @jli/backend test              # 150 tests against the real jli_test database (needs pnpm db:up)
 pnpm --filter @jli/backend test:cov          # same, and FAILS if any coverage metric is under 85%
 ```
 Test DB: `docker exec jli-postgres psql -U jli -c "CREATE DATABASE jli_test"` once.
@@ -29,7 +29,14 @@ Test DB: `docker exec jli-postgres psql -U jli -c "CREATE DATABASE jli_test"` on
 Every backend change ships with tests. Tests run against a real PostgreSQL (`jli_test`), not mocks, because the guarantees that matter (append-only audit log, hash chain, constraints, transactions) live in the database. Coverage gate (85% statements, branches, functions, lines) is enforced in `backend/jest.config.js` and in CI (`.github/workflows/ci.yml`). Add the test with the feature, in `backend/test/*.spec.ts`; shared fixtures are in `backend/test/helpers.ts`.
 
 ## Status
-Phase 1 (foundation, login with username + mandatory 2FA, 15 permission keys, audit log, View As, member wizard, permission reviews) is built. Phases 2 to 4 follow the spec section 9: minutes wizard and AI, committee workspaces and coordination, analysis and reports. Open questions (AI provider and data sovereignty, hosting, SVG logo) are in the plan.
+Phase 1 (login with 2FA, 15 permission keys, audit log, View As, member wizard, access reviews) is built.
+Phase 2 (minutes wizard) is built: sources, transcript clean-up and lock, detailed minute with the Fidelity Guard, auto summary, Secretariat inbox and reader, versions, reopening, 90-day audio purge. Backend tests: 150, coverage above 93% on every metric.
+Known gaps in phase 2:
+- AI is a rule-based placeholder (`RuleBasedProvider`) behind the `AiProvider` interface: it cleans and structures text but cannot transcribe audio or read scanned PDFs. A Gemini or Whisper provider is one class once the client decides (cloud vs self-hosted).
+- In-browser audio extraction (`frontend/src/lib/audio.ts`, ffmpeg.wasm) is written and builds, but has not been run against a real MP4 yet.
+- Live recorder, Google Drive/Zoom link import, tus resumable upload and the background queue are not built (uploads are a single request; AI steps run inside the request).
+- The Fidelity Guard's name check is a heuristic on titled names (الأستاذ، الدكتور…); an LLM check can sit on top later.
+Phases 3 (committee workspaces, joint meetings, agenda, tasks) and 4 (analysis, reports, sovereign export) follow spec section 9.
 Plan: https://claude.ai/artifact/Fvc28PLoTFYL9wsXedJmW2 (written in the planning conversation).
 
 ## Guesses to confirm with the client

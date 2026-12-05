@@ -5,6 +5,9 @@ import Audit from './pages/Audit';
 import ChangePassword from './pages/ChangePassword';
 import Committee from './pages/Committee';
 import Home from './pages/Home';
+import Inbox, { InboxReader } from './pages/Inbox';
+import MinuteWizard from './pages/MinuteWizard';
+import Minutes from './pages/Minutes';
 import Login from './pages/Login';
 import MemberDetail from './pages/MemberDetail';
 import MemberNew from './pages/MemberNew';
@@ -22,8 +25,12 @@ export default function App() {
       <Route element={<Shell />}>
         <Route index element={<Home />} />
         <Route path="committees/:code" element={<Committee />} />
+        <Route path="minutes" element={<Minutes />} />
+        <Route path="minutes/:id" element={<MinuteWizard />} />
         {me.isSecretariat && (
           <>
+            <Route path="inbox" element={<Inbox />} />
+            <Route path="inbox/:id" element={<InboxReader />} />
             <Route path="members" element={<Members />} />
             <Route path="members/new" element={<MemberNew />} />
             <Route path="members/:id" element={<MemberDetail />} />
