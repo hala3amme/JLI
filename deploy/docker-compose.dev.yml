@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: jli-postgres
+    environment:
+      POSTGRES_USER: jli
+      POSTGRES_PASSWORD: jli_dev_password
+      POSTGRES_DB: jli
+    ports:
+      - "5440:5432"
+    volumes:
+      - jli-pgdata:/var/lib/postgresql/data
+volumes:
+  jli-pgdata:

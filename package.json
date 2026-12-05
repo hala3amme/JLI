@@ -1,0 +1,13 @@
+{
+  "name": "jli",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./backend --filter ./frontend dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "db:up": "docker compose -f deploy/docker-compose.dev.yml up -d",
+    "db:down": "docker compose -f deploy/docker-compose.dev.yml down"
+  },
+  "packageManager": "pnpm@10.0.0"
+}
