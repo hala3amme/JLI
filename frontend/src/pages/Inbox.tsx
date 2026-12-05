@@ -5,7 +5,7 @@ import FlagList from '../components/FlagList';
 import { Badge, Button, Card, ErrorText } from '../components/ui';
 import { get, post } from '../lib/api';
 import { formatDateTime } from '../lib/format';
-import { Minute } from '../lib/minutes';
+import { Minute, RadarRow } from '../lib/minutes';
 import { useReference } from '../lib/reference';
 
 interface InboxData {
@@ -18,6 +18,7 @@ export default function Inbox() {
   const qc = useQueryClient();
   const { committeeName } = useReference();
   const { data } = useQuery({ queryKey: ['inbox'], queryFn: () => get<InboxData>('/api/secretariat/inbox') });
+  const { data: radar } = useQuery({ queryKey: ['radar'], queryFn: () => get<RadarRow[]>('/api/secretariat/radar') });
   const [error, setError] = useState<string>();
   async function decide(id: string, approve: boolean) {
     setError(undefined);
@@ -27,6 +28,25 @@ export default function Inbox() {
     <div className="max-w-5xl space-y-6">
       <h1 className="text-2xl font-bold">صندوق الاعتماد الموحّد</h1>
       <ErrorText>{error}</ErrorText>
+      <Card title="رادار اللجان الست">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-navy/60"><tr className="border-b border-navy/10">
+              <th className="py-2 text-start font-medium">اللجنة</th><th className="text-start font-medium">الإنجاز</th><th className="text-start font-medium">مهام معلّقة</th>
+              <th className="text-start font-medium">متأخرة</th><th className="text-start font-medium">محاضر بانتظار الاعتماد</th><th className="text-start font-medium">Say-Do</th>
+            </tr></thead>
+            <tbody>
+              {radar?.map((r) => (
+                <tr key={r.committeeCode} className="border-b border-navy/5">
+                  <td className="py-2"><Link className="text-support hover:underline" to={`/committees/${r.committeeCode}`}>{committeeName(r.committeeCode)}</Link>{r.suspended && <Badge tone="danger"> موقوفة</Badge>}</td>
+                  <td>{r.completionPct == null ? '—' : `${r.completionPct}%`}</td><td>{r.openTasks}</td>
+                  <td className={r.overdueTasks ? 'text-danger' : ''}>{r.overdueTasks}</td><td>{r.minutesAwaiting}</td><td>{r.sayDo == null ? '—' : `${r.sayDo}%`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
       <Card title="محاضر بانتظار الاعتماد">
         {!data?.minutes.length ? <p className="text-sm text-navy/70">لا توجد محاضر بانتظارك.</p> : (
           <ul className="divide-y divide-navy/10">

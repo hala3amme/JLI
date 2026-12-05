@@ -1,13 +1,17 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Shell from './components/Shell';
 import { useAuth } from './lib/auth';
+import Agenda from './pages/Agenda';
 import Audit from './pages/Audit';
 import ChangePassword from './pages/ChangePassword';
 import Committee from './pages/Committee';
 import Home from './pages/Home';
 import Inbox, { InboxReader } from './pages/Inbox';
 import MinuteWizard from './pages/MinuteWizard';
+import Messages from './pages/Messages';
 import Minutes from './pages/Minutes';
+import TaskDetail from './pages/TaskDetail';
+import JointMeetings from './pages/JointMeetings';
 import Login from './pages/Login';
 import MemberDetail from './pages/MemberDetail';
 import MemberNew from './pages/MemberNew';
@@ -25,6 +29,11 @@ export default function App() {
       <Route element={<Shell />}>
         <Route index element={<Home />} />
         <Route path="committees/:code" element={<Committee />} />
+        <Route path="tasks/:id" element={<TaskDetail />} />
+        <Route path="agenda" element={<Agenda />} />
+        <Route path="joint" element={<JointMeetings />} />
+        <Route path="joint/:id" element={<JointMeetings />} />
+        <Route path="messages" element={<Messages />} />
         <Route path="minutes" element={<Minutes />} />
         <Route path="minutes/:id" element={<MinuteWizard />} />
         {me.isSecretariat && (

@@ -33,6 +33,9 @@ export default function Shell() {
           <NavLink to="/" end className={link}>مطلوب منك الآن</NavLink>
 
           <NavLink to="/minutes" className={link}>المحاضر</NavLink>
+          {(me.permissions.includes(6) || me.permissions.includes(7)) && <NavLink to="/agenda" className={link}>مركز المنسق: الأجندة</NavLink>}
+          {me.permissions.includes(7) && <NavLink to="/joint" className={link}>الاجتماعات المشتركة</NavLink>}
+          {me.permissions.includes(12) && <NavLink to="/messages" className={link}>المراسلات البينية</NavLink>}
 
           <p className="px-3 pb-1 pt-4 text-xs text-gold">مساحات العمل</p>
           {ref?.committees

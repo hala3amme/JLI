@@ -147,8 +147,6 @@ export default function MinuteWizard() {
       {step === 4 && (
         <Card title="اعتماد أمانة السر">
           {m.approvalStatus === 'submitted_to_secretariat' && <p className="text-sm">رُفع المحضر لأمانة السر. مهلة الاستجابة حتى <b>{m.slaDueAt && formatDateTime(m.slaDueAt)}</b> (٤٨ ساعة).</p>}
-          {m.approvalStatus === 'draft' && <p className="text-sm">لم يُرفع المحضر بعد.</p>}
-          {m.approvalStatus === 'returned_word_comments' && <p className="text-sm">أعادته أمانة السر بتعليقات، عدّل المحضر الموسّع ثم ارفعه من جديد.</p>}
           {m.approvalStatus === 'locked_published' && (
             <div className="space-y-4">
               <p className="text-sm">المحضر معتمد ومقفل ({m.versionNumber}). لا يمكن تعديله إلا بطلب إعادة فتح مسبَّب توافق عليه أمانة السر.</p>

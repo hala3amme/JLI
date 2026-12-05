@@ -20,13 +20,14 @@ cp backend/.env.example backend/.env         # then set APP_ENCRYPTION_KEY (open
 pnpm --filter @jli/shared build
 pnpm --filter @jli/backend create-admin <username> "<الاسم>" "<temp password 10+ chars>"
 pnpm dev                                     # backend :3001, frontend :5173 (proxies /api)
-pnpm --filter @jli/backend test              # 150 tests against the real jli_test database (needs pnpm db:up)
-pnpm --filter @jli/backend test:cov          # same, and FAILS if any coverage metric is under 85%
+pnpm test                                    # all three packages
+pnpm test:cov                                # same, and FAILS if any coverage metric is under 85% in any package
+# backend tests run against the real jli_test database (needs pnpm db:up); frontend tests mock the API
 ```
 Test DB: `docker exec jli-postgres psql -U jli -c "CREATE DATABASE jli_test"` once.
 
 ## Testing rules
-Every backend change ships with tests. Tests run against a real PostgreSQL (`jli_test`), not mocks, because the guarantees that matter (append-only audit log, hash chain, constraints, transactions) live in the database. Coverage gate (85% statements, branches, functions, lines) is enforced in `backend/jest.config.js` and in CI (`.github/workflows/ci.yml`). Add the test with the feature, in `backend/test/*.spec.ts`; shared fixtures are in `backend/test/helpers.ts`.
+Every change ships with tests, in all three packages, and each package enforces a minimum of 85% on statements, branches, functions and lines (`backend/jest.config.js`, `frontend/vite.config.ts`, `shared/vitest.config.ts`; CI runs them all). Backend tests run against a real PostgreSQL (`jli_test`), not mocks, because the guarantees that matter (append-only audit log, hash chain, constraints, transactions) live in the database: add specs in `backend/test/*.spec.ts` with the helpers in `backend/test/helpers.ts`. Frontend tests (Vitest + Testing Library) mock the network layer with `installApi()` from `frontend/test/utils.tsx`: add `frontend/test/*.test.tsx` for every page or component you touch.
 
 ## Status
 Phase 1 (login with 2FA, 15 permission keys, audit log, View As, member wizard, access reviews) is built.
@@ -36,7 +37,9 @@ Known gaps in phase 2:
 - In-browser audio extraction (`frontend/src/lib/audio.ts`, ffmpeg.wasm) is written and builds, but has not been run against a real MP4 yet.
 - Live recorder, Google Drive/Zoom link import, tus resumable upload and the background queue are not built (uploads are a single request; AI steps run inside the request).
 - The Fidelity Guard's name check is a heuristic on titled names (الأستاذ، الدكتور…); an LLM check can sit on top later.
-Phases 3 (committee workspaces, joint meetings, agenda, tasks) and 4 (analysis, reports, sovereign export) follow spec section 9.
+Phase 3 is built: committee windows with the three work modes, decisions extracted from approved minutes, tasks with evidence and human-only closing, Say-Do ratio, the Coordinator's agenda centre with Board sessions, joint meetings (date agreement, joint minute with partner review), private committee channels with access permits, My Action Inbox and the six-committee radar. Tests: backend 192, frontend 112, shared 15, all above 93% coverage.
+Known gaps in phase 3: no screen yet for the Secretariat to request a message access permit (the API exists); who may grant a permit (a coordinator of either committee) and the "conditionally locked" keys are guesses; no milestones, plan-vs-reality timeline or conflict radar (phase 4); task merging (`master_task_id`) is a column only.
+Phase 4 (analysis, reports, sovereign export) follows spec section 9.
 Plan: https://claude.ai/artifact/Fvc28PLoTFYL9wsXedJmW2 (written in the planning conversation).
 
 ## Guesses to confirm with the client
