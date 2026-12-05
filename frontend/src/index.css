@@ -3,6 +3,12 @@
 @import '@fontsource/cairo/500.css';
 @import '@fontsource/cairo/700.css';
 
+/* Dubai (brand guide font, web use confirmed by the owner). Put the files in frontend/public/fonts/;
+   until they exist the browser falls back to Cairo automatically. */
+@font-face { font-family: 'Dubai'; font-weight: 400; font-display: swap; src: local('Dubai'), local('Dubai Regular'), url('/fonts/Dubai-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Dubai'; font-weight: 500; font-display: swap; src: local('Dubai Medium'), url('/fonts/Dubai-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Dubai'; font-weight: 700; font-display: swap; src: local('Dubai Bold'), url('/fonts/Dubai-Bold.woff2') format('woff2'); }
+
 /* Brand guide v1 (2 Nov 2026). Values are the guide's approximations taken from the logo. */
 @theme {
   --color-navy: #0b1733;

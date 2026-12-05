@@ -12,6 +12,7 @@ import {
   ALLOWED_STAGES, ALLOW_IN_VIEW_AS, ALLOW_PASSWORD_CHANGE, Ctx, IS_PUBLIC, REQUIRE,
 } from './context';
 import { PermissionsService } from './permissions.service';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class SessionGuard implements CanActivate {
@@ -19,6 +20,7 @@ export class SessionGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly dbs: DbService,
     private readonly perms: PermissionsService,
+    private readonly audit: AuditService,
   ) {}
 
   async canActivate(ec: ExecutionContext): Promise<boolean> {
@@ -80,6 +82,7 @@ export class SessionGuard implements CanActivate {
 
     // View As is strictly read-only, enforced here and not only in the screens.
     if (viewAs && !['GET', 'HEAD'].includes(req.method) && !this.reflector.getAllAndOverride<boolean>(ALLOW_IN_VIEW_AS, handlers)) {
+      await this.audit.log({ actorId: ctx.actor.id, action: 'view_as.write_blocked', target: req.url, details: { method: req.method }, ctx });
       throw new ForbiddenException('وضع المعاينة للقراءة فقط: لا يمكن تنفيذ أي إجراء نيابةً عن عضو آخر');
     }
 

@@ -7,9 +7,9 @@
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "db:migrate": "ts-node src/db/migrate.ts",
-    "db:seed": "ts-node src/db/seed.ts",
     "create-admin": "ts-node src/cli/create-admin.ts",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand"
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
+    "test:cov": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand --coverage"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",

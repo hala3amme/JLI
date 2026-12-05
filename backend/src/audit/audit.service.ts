@@ -33,7 +33,7 @@ export class AuditService {
     await (tx ?? this.dbs.db).insert(auditLogs).values({
       actorId: entry.actorId,
       actionType: entry.action,
-      targetEntity: entry.target ?? null,
+      targetEntity: entry.target ? entry.target.slice(0, 60) : null, // column is VARCHAR(60)
       detailsJson: details,
     });
   }
