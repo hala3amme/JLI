@@ -36,3 +36,26 @@ export const PROPOSAL_STATUS_AR: Record<string, string> = { pending: 'قيد ا�
 export const COORDINATOR_ROLES = ['coordinator', 'deputy_coordinator'];
 export interface ThreadOverview { id: string; committeeA: string; committeeB: string; count: number; permit: 'none' | 'pending' | 'approved' | 'rejected' | 'expired' }
 export const PERMIT_AR: Record<string, string> = { none: 'بلا إذن', pending: 'الطلب معلّق', approved: 'الإذن ساري', rejected: 'رُفض الطلب', expired: 'انتهى الإذن' };
+
+export interface MilestoneRow { id: string; committeeCode: string; title: string; level: string; plannedDate: string; actualDate: string | null; state: 'open' | 'done' | 'late' | 'overdue' }
+export interface TimelineData {
+  level: string;
+  buckets: { key: string; start: string; end: string; planned: number; completed: number; onTime: number; late: number; overdue: number }[];
+  drift: { id: string; title: string; committeeCode: string; plannedDate: string; actualDate: string | null; driftDays: number; state: 'late' | 'overdue' }[];
+}
+export interface ConflictRow { kind: 'horizontal' | 'vertical'; title: string; committeeCodes: string[]; date: string; items: string[] }
+export interface ReportRow { id: string; type: 'weekly' | 'biweekly' | 'monthly'; periodStart: string; periodEnd: string; status: 'draft' | 'published'; includeShadow: boolean; publishedAt: string | null }
+export interface ReportMetric { key: string; label: string; value: number | null; unit?: string }
+export interface ReportView extends ReportRow {
+  corrections: number;
+  content: {
+    committees: { code: string; name: string; suspended: boolean; metrics: ReportMetric[] }[];
+    corrections: { id: string; correctsReportId: string; errorDetails: string; previousText: string; amendedText: string; causes: string; responsible: string; prevention: string }[];
+    shadow?: { committeeCode: string; meetings: number; resolution: number; dispersion: number }[];
+  };
+}
+export interface Drill { label: string; value: number | null; records: { type: string; id: string; title: string; detail: string }[] }
+export interface ShadowCommittee { committeeCode: string; meetings: { pipelineId: string; title: string; date: string; sentences: number; dispersion: number; resolution: number }[]; scenarios: { conservative: number; balanced: number; optimistic: number } | null }
+export interface ExportRow { id: string; checksum: string; sizeBytes: number; counts: Record<string, number>; createdAt: string; by: string }
+export const SOURCE_TYPE_AR: Record<string, string> = { minute: 'محضر', decision: 'قرار', task: 'مهمة', milestone: 'محطة', joint: 'اجتماع مشترك' };
+export const MILESTONE_STATE_AR: Record<string, string> = { open: 'قادمة', done: 'أُنجزت في وقتها', late: 'أُنجزت متأخرة', overdue: 'متأخرة' };

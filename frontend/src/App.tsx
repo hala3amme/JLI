@@ -5,6 +5,7 @@ import Agenda from './pages/Agenda';
 import Audit from './pages/Audit';
 import ChangePassword from './pages/ChangePassword';
 import Committee from './pages/Committee';
+import Exports from './pages/Exports';
 import Home from './pages/Home';
 import Inbox, { InboxReader } from './pages/Inbox';
 import MinuteWizard from './pages/MinuteWizard';
@@ -16,7 +17,10 @@ import Login from './pages/Login';
 import MemberDetail from './pages/MemberDetail';
 import MemberNew from './pages/MemberNew';
 import Members from './pages/Members';
+import Reports, { ReportDetail } from './pages/Reports';
 import Reviews from './pages/Reviews';
+import Shadow from './pages/Shadow';
+import Timeline from './pages/Timeline';
 import ViewAs from './pages/ViewAs';
 
 export default function App() {
@@ -34,6 +38,9 @@ export default function App() {
         <Route path="joint" element={<JointMeetings />} />
         <Route path="joint/:id" element={<JointMeetings />} />
         <Route path="messages" element={<Messages />} />
+        <Route path="timeline" element={<Timeline />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="reports/:id" element={<ReportDetail />} />
         <Route path="minutes" element={<Minutes />} />
         <Route path="minutes/:id" element={<MinuteWizard />} />
         {me.isSecretariat && (
@@ -45,6 +52,8 @@ export default function App() {
             <Route path="members/:id" element={<MemberDetail />} />
             <Route path="reviews" element={<Reviews />} />
             <Route path="audit" element={<Audit />} />
+            <Route path="shadow" element={<Shadow />} />
+            <Route path="exports" element={<Exports />} />
             <Route path="view-as" element={<ViewAs />} />
           </>
         )}

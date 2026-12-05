@@ -36,6 +36,8 @@ export default function Shell() {
           {(me.permissions.includes(6) || me.permissions.includes(7)) && <NavLink to="/agenda" className={link}>مركز المنسق: الأجندة</NavLink>}
           {me.permissions.includes(7) && <NavLink to="/joint" className={link}>الاجتماعات المشتركة</NavLink>}
           {me.permissions.includes(12) && <NavLink to="/messages" className={link}>المراسلات البينية</NavLink>}
+          {me.permissions.includes(5) && <NavLink to="/timeline" className={link}>الخط الزمني</NavLink>}
+          {me.permissions.includes(9) && <NavLink to="/reports" className={link}>التقارير</NavLink>}
 
           <p className="px-3 pb-1 pt-4 text-xs text-gold">مساحات العمل</p>
           {ref?.committees
@@ -55,6 +57,8 @@ export default function Shell() {
               <NavLink to="/members" className={link}>الأعضاء</NavLink>
               <NavLink to="/reviews" className={link}>مراجعة الصلاحيات</NavLink>
               <NavLink to="/audit" className={link}>سجل التدقيق</NavLink>
+              {me.permissions.includes(10) && <NavLink to="/shadow" className={link}>حكومة الظل</NavLink>}
+              {me.permissions.includes(9) && <NavLink to="/exports" className={link}>النسخة السيادية</NavLink>}
               <NavLink to="/view-as" className={link}>المعاينة بصفة عضو</NavLink>
             </>
           )}
