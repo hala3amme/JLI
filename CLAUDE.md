@@ -10,7 +10,7 @@ Institutional memory and governance system ("أمانة السر"). Source of tr
 - `audit_logs` is append-only (trigger + REVOKE) with a SHA-256 hash chain. Never write code that updates or deletes it.
 - Members are never deleted, only frozen. Locked minutes are never edited, only reopened with a reason as a new version.
 - View As is read-only, enforced server-side in `SessionGuard`.
-- Do not push to GitHub or create a remote until the owner (GitHub `hala3amme`) says so.
+- The repo is on GitHub (`hala3amme/JLI`, public). Never push to `main` directly: every change goes on a branch, is pushed only when the owner asks, and reaches `main` through a pull request that the owner (`hala3amme`) reviews and merges. Never merge a PR yourself.
 
 ## Run locally
 ```
