@@ -385,3 +385,46 @@ describe('Private messages', () => {
     expect(screen.queryByText('إرسال')).not.toBeInTheDocument();
   });
 });
+
+describe('Secretariat permit requests', () => {
+  const overview = [
+    { id: 'th1', committeeA: '02', committeeB: '04', count: 5, permit: 'none' },
+    { id: 'th2', committeeA: '01', committeeB: '05', count: 1, permit: 'approved' },
+    { id: 'th3', committeeA: '02', committeeB: '05', count: 2, permit: 'pending' },
+    { id: 'th4', committeeA: '04', committeeB: '05', count: 3, permit: 'expired' },
+  ];
+  const open = (extra = {}) => { installApi(api, withBase({ 'GET /api/messages/threads': [], 'GET /api/messages/access-requests/pending': [], 'GET /api/messages/threads/all': overview, ...extra }, admin)); return renderPage(<Messages />); };
+
+  it('shows every conversation without content and the state of its permit', async () => {
+    open();
+    expect(await screen.findByText('بلا إذن')).toBeInTheDocument();
+    expect(screen.getByText('الإذن ساري')).toBeInTheDocument();
+    expect(screen.getByText('الطلب معلّق')).toBeInTheDocument();
+    expect(screen.getByText('انتهى الإذن')).toBeInTheDocument();
+    expect(screen.getAllByText('طلب إذن')).toHaveLength(2); // none and expired, not pending or approved
+  });
+
+  it('requires a written reason, then files the request', async () => {
+    open({ 'POST /api/messages/threads/th1/access-requests': { id: 'ap' } });
+    await screen.findByText('بلا إذن');
+    const send = screen.getAllByText('طلب إذن')[0];
+    expect(send).toBeDisabled();
+    await userEvent.type(screen.getAllByPlaceholderText('مبرر الطلب (إلزامي)')[0], 'شكوى رسمية تحتاج تحققا');
+    await userEvent.click(send);
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/access-requests'))!.body).toEqual({ reason: 'شكوى رسمية تحتاج تحققا' }));
+  });
+
+  it('opens a thread once the permit is granted, and shows a refusal from the server', async () => {
+    open({ 'GET /api/messages/threads/th2': { id: 'th2', committeeA: '01', committeeB: '05', masked: false, messages: [{ id: 'x', fromCommittee: '01', sender: 'سارة', body: 'محتوى مسموح', createdAt: '2026-12-05T10:00:00Z' }] }, 'POST /api/messages/threads/th1/access-requests': new api.ApiError(409, 'يوجد طلب اطلاع معلّق') });
+    await userEvent.click(await screen.findByText('فتح المحادثة'));
+    expect(await screen.findByText('محتوى مسموح')).toBeInTheDocument();
+    await userEvent.type(screen.getAllByPlaceholderText('مبرر الطلب (إلزامي)')[0], 'شكوى رسمية تحتاج تحققا');
+    await userEvent.click(screen.getAllByText('طلب إذن')[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('معلّق');
+  });
+
+  it('shows an empty state when no committees have talked yet', async () => {
+    open({ 'GET /api/messages/threads/all': [] });
+    expect(await screen.findByText('لا توجد محادثات بين اللجان.')).toBeInTheDocument();
+  });
+});

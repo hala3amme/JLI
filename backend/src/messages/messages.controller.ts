@@ -8,6 +8,7 @@ import { MessagesService } from './messages.service';
 export class MessagesController {
   constructor(private readonly svc: MessagesService) {}
   @Get('threads') threads(@CurrentCtx() ctx: Ctx) { return this.svc.threads(ctx); }
+  @Get('threads/all') all(@CurrentCtx() ctx: Ctx) { return this.svc.allThreads(ctx); }
   @Get('threads/:id') read(@CurrentCtx() ctx: Ctx, @Param('id', ParseUUIDPipe) id: string) { return this.svc.read(ctx, id); }
   @Post('to/:committee') send(@CurrentCtx() ctx: Ctx, @Param('committee') committee: string, @Body() body: unknown) { return this.svc.send(ctx, committee, parse(sendMessageSchema, body)); }
   @Post('threads/:id/access-requests') request(@CurrentCtx() ctx: Ctx, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) { return this.svc.requestAccess(ctx, id, parse(accessRequestSchema, body).reason); }

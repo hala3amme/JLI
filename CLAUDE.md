@@ -18,7 +18,8 @@ pnpm install
 pnpm db:up                                   # Postgres 16 in Docker on port 5440
 cp backend/.env.example backend/.env         # then set APP_ENCRYPTION_KEY (openssl rand -hex 32)
 pnpm --filter @jli/shared build
-pnpm --filter @jli/backend create-admin <username> "<الاسم>" "<temp password 10+ chars>"
+# On first startup the backend seeds a super admin (SEED_ADMIN_USERNAME, default "superadmin"). If SEED_ADMIN_PASSWORD is empty
+# a random password is generated and printed once in the backend log. First login: change password, enrol 2FA, then add members.
 pnpm dev                                     # backend :3001, frontend :5173 (proxies /api)
 pnpm test                                    # all three packages
 pnpm test:cov                                # same, and FAILS if any coverage metric is under 85% in any package
@@ -37,8 +38,8 @@ Known gaps in phase 2:
 - In-browser audio extraction (`frontend/src/lib/audio.ts`, ffmpeg.wasm) is written and builds, but has not been run against a real MP4 yet.
 - Live recorder, Google Drive/Zoom link import, tus resumable upload and the background queue are not built (uploads are a single request; AI steps run inside the request).
 - The Fidelity Guard's name check is a heuristic on titled names (الأستاذ، الدكتور…); an LLM check can sit on top later.
-Phase 3 is built: committee windows with the three work modes, decisions extracted from approved minutes, tasks with evidence and human-only closing, Say-Do ratio, the Coordinator's agenda centre with Board sessions, joint meetings (date agreement, joint minute with partner review), private committee channels with access permits, My Action Inbox and the six-committee radar. Tests: backend 192, frontend 112, shared 15, all above 93% coverage.
-Known gaps in phase 3: no screen yet for the Secretariat to request a message access permit (the API exists); who may grant a permit (a coordinator of either committee) and the "conditionally locked" keys are guesses; no milestones, plan-vs-reality timeline or conflict radar (phase 4); task merging (`master_task_id`) is a column only.
+Phase 3 is built: committee windows with the three work modes, decisions extracted from approved minutes, tasks with evidence and human-only closing, Say-Do ratio, the Coordinator's agenda centre with Board sessions, joint meetings (date agreement, joint minute with partner review), private committee channels with access permits, My Action Inbox and the six-committee radar. Tests: backend 198, frontend 116, shared 15, all above 93% coverage.
+Known gaps in phase 3: who may grant a permit (a coordinator of either committee) and the "conditionally locked" keys are guesses; no milestones, plan-vs-reality timeline or conflict radar (phase 4); task merging (`master_task_id`) is a column only.
 Phase 4 (analysis, reports, sovereign export) follows spec section 9.
 Plan: https://claude.ai/artifact/Fvc28PLoTFYL9wsXedJmW2 (written in the planning conversation).
 

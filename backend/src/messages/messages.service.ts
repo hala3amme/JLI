@@ -31,6 +31,18 @@ export class MessagesService {
     return r.rows.filter((t) => this.participant(ctx, t)).map((t) => ({ id: t.id, committeeA: t.committee_a, committeeB: t.committee_b, count: t.count, lastAt: t.last_at }));
   }
 
+  /** Metadata only (who talks to whom, how many messages), so the Secretariat knows what it may ask a permit for. */
+  async allThreads(ctx: Ctx) {
+    if (!ctx.effective.isSecretariat) throw new ForbiddenException('لأمانة السر فقط');
+    const r = await this.dbs.pool.query(`SELECT t.*, (SELECT COUNT(*)::int FROM messages m WHERE m.thread_id = t.id) AS count FROM message_threads t ORDER BY t.created_at`);
+    const permits = await this.dbs.pool.query(`SELECT thread_id, status, expires_at FROM access_permits WHERE requested_by = $1 ORDER BY created_at`, [ctx.actor.id]);
+    return r.rows.map((t) => {
+      const last = permits.rows.filter((p) => p.thread_id === t.id).pop();
+      const permit = !last ? 'none' : last.status === 'approved' ? (new Date(last.expires_at) > new Date() ? 'approved' : 'expired') : last.status;
+      return { id: t.id, committeeA: t.committee_a, committeeB: t.committee_b, count: t.count, permit };
+    });
+  }
+
   async send(ctx: Ctx, withCommittee: string, m: { fromCommittee: string; body: string }) {
     needKey(ctx, 12);
     needMember(ctx, m.fromCommittee);

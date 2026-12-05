@@ -4,7 +4,7 @@ import { Badge, Button, Card, ErrorText } from '../components/ui';
 import { get, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatDateTime } from '../lib/format';
-import { Thread, ThreadView } from '../lib/minutes';
+import { PERMIT_AR, Thread, ThreadOverview, ThreadView } from '../lib/minutes';
 import { useReference } from '../lib/reference';
 
 /** Private channels between two committees. The Secretariat cannot read them without a documented access permit. */
@@ -14,6 +14,8 @@ export default function Messages() {
   const qc = useQueryClient();
   const { data: threads } = useQuery({ queryKey: ['threads'], queryFn: () => get<Thread[]>('/api/messages/threads') });
   const { data: permits } = useQuery({ queryKey: ['permits'], queryFn: () => get<{ id: string; reason: string; committeeA: string; committeeB: string }[]>('/api/messages/access-requests/pending') });
+  const { data: overview } = useQuery({ queryKey: ['thread-overview'], queryFn: () => get<ThreadOverview[]>('/api/messages/threads/all'), enabled: !!me?.isSecretariat });
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string>();
   const [error, setError] = useState<string>();
   const [to, setTo] = useState('');
@@ -40,6 +42,28 @@ export default function Messages() {
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+      {me?.isSecretariat && (
+        <Card title="طلب إذن اطلاع على مراسلات بين لجنتين">
+          <p className="mb-3 text-xs text-navy/60">المراسلات البينية خاصة بطرفيها. يُمنح الاطلاع بموافقة منسق إحدى اللجنتين لمدة ٧ أيام، ويُسجَّل كل اطلاع في سجل التدقيق.</p>
+          {!overview?.length ? <p className="text-sm text-navy/70">لا توجد محادثات بين اللجان.</p> : (
+            <ul className="divide-y divide-navy/10">
+              {overview.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+                  <span className="flex-1">{committeeName(t.committeeA)} ↔ {committeeName(t.committeeB)} <Badge>{t.count} رسالة</Badge></span>
+                  <Badge tone={t.permit === 'approved' ? 'ok' : t.permit === 'rejected' || t.permit === 'expired' ? 'danger' : 'gold'}>{PERMIT_AR[t.permit]}</Badge>
+                  {t.permit === 'approved' && <Button variant="ghost" onClick={() => setOpen(t.id)}>فتح المحادثة</Button>}
+                  {['none', 'rejected', 'expired'].includes(t.permit) && (
+                    <>
+                      <input className="min-w-[14rem] rounded-lg border border-navy/20 px-3 py-1.5" placeholder="مبرر الطلب (إلزامي)" value={reasons[t.id] ?? ''} onChange={(e) => setReasons({ ...reasons, [t.id]: e.target.value })} />
+                      <Button disabled={(reasons[t.id] ?? '').trim().length < 10} onClick={() => run(async () => { await post(`/api/messages/threads/${t.id}/access-requests`, { reason: reasons[t.id] }); setReasons({ ...reasons, [t.id]: '' }); })}>طلب إذن</Button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       )}
       <div className="grid gap-4 md:grid-cols-3">

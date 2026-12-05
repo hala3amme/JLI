@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { PERMISSION_KEYS } from '@jli/shared';
+import { randomBytes } from 'crypto';
 import { Pool } from 'pg';
 import { hashPassword } from '../common/crypto';
 import { config } from '../config';
@@ -27,6 +28,23 @@ export async function createAdmin(pool: Pool, username: string, fullName: string
     [id, `member:${id}`],
   );
   return id;
+}
+
+/**
+ * Seeds the super admin on first startup, so a fresh database always has someone who can add the other members.
+ * Username, name and password come from SEED_ADMIN_* (defaults: superadmin / مدير النظام). With no password set, a
+ * random one is generated and returned once for the deployer to read from the log; nothing is hard-coded.
+ * The account must change its password and enrol 2FA on first login, like every other member.
+ */
+export async function ensureSuperAdmin(pool: Pool, env: NodeJS.ProcessEnv = process.env): Promise<{ created: boolean; username?: string; generatedPassword?: string }> {
+  const exists = await pool.query(`SELECT 1 FROM committee_memberships WHERE committee_code = '03' AND role = 'secretary'`);
+  if (exists.rowCount) return { created: false };
+  const username = (env.SEED_ADMIN_USERNAME || 'superadmin').toLowerCase();
+  const fullName = env.SEED_ADMIN_NAME || 'مدير النظام';
+  const generated = !env.SEED_ADMIN_PASSWORD;
+  const password = env.SEED_ADMIN_PASSWORD || `${randomBytes(12).toString('base64url')}-aA1`;
+  await createAdmin(pool, username, fullName, password);
+  return { created: true, username, generatedPassword: generated ? password : undefined };
 }
 
 if (require.main === module) {

@@ -34,3 +34,5 @@ export const JOINT_STATUS_AR: Record<string, string> = { awaiting_partner: 'با
 export const PARTNER_REVIEW_AR: Record<string, string> = { none: 'لم يُرسل', pending: 'بانتظار اعتماد الشريك', approved: 'اعتمده الشريك', returned: 'أعاده الشريك بتعديلات', escalated: 'رُفع الخلاف لأمانة السر' };
 export const PROPOSAL_STATUS_AR: Record<string, string> = { pending: 'قيد النظر', accepted: 'مقبول', returned: 'أُعيد للاستكمال', deferred: 'مؤجّل', rejected: 'مرفوض' };
 export const COORDINATOR_ROLES = ['coordinator', 'deputy_coordinator'];
+export interface ThreadOverview { id: string; committeeA: string; committeeB: string; count: number; permit: 'none' | 'pending' | 'approved' | 'rejected' | 'expired' }
+export const PERMIT_AR: Record<string, string> = { none: 'بلا إذن', pending: 'الطلب معلّق', approved: 'الإذن ساري', rejected: 'رُفض الطلب', expired: 'انتهى الإذن' };

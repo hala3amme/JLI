@@ -101,6 +101,21 @@ describe('private channels between committees', () => {
   });
 });
 
+describe('thread overview for access requests', () => {
+  it('lists conversations without content, for the Secretariat only, with the state of its permit', async () => {
+    expect((await j('GET', '/api/messages/threads/all', undefined, c02)).status).toBe(403);
+    const all = (await j('GET', '/api/messages/threads/all', undefined, admin)).body;
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ committeeA: '02', committeeB: '04', count: 2, permit: 'rejected' });
+    expect(JSON.stringify(all)).not.toContain('اجتماعا');
+    await h.pool.query(`UPDATE access_permits SET status = 'approved', expires_at = NOW() + INTERVAL '1 day'`);
+    expect((await j('GET', '/api/messages/threads/all', undefined, admin)).body[0].permit).toBe('approved');
+    await h.pool.query(`UPDATE access_permits SET expires_at = NOW() - INTERVAL '1 day'`);
+    expect((await j('GET', '/api/messages/threads/all', undefined, admin)).body[0].permit).toBe('expired');
+    await h.pool.query(`DELETE FROM access_permits`).catch(() => undefined);
+  });
+});
+
 describe('My Action Inbox', () => {
   let minuteId: string;
   it('shows a member only what waits for them', async () => {
