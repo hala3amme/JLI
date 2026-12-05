@@ -1,5 +1,5 @@
 import { DecisionClass } from '@jli/shared';
-import { normalizeArabic, splitSentences, statusesIn } from '../arabic';
+import { normalizeArabic, splitSentences, statusesIn, tokens } from '../arabic';
 
 export const AI_PROVIDER = 'AI_PROVIDER';
 
@@ -18,6 +18,8 @@ export interface AiProvider {
   extractPdf(pdf: Buffer, filename: string): Promise<string>;
   /** Agent 1: remove fillers and side chatter, return words it is unsure of. */
   purify(text: string): Promise<{ text: string; uncertain: string[] }>;
+  /** Agent 4: advisory first look at task evidence. A human always decides whether the task is closed. */
+  precheckEvidence(task: { title: string }, evidence: string): Promise<string>;
   /** Agent 2: structured detailed minute from the locked transcript. */
   generateMinute(transcript: string, meta: { committeeName: string; title: string; date: string }): Promise<MinuteDraft>;
 }
@@ -51,6 +53,16 @@ export class RuleBasedProvider implements AiProvider {
     }
     const uncertain = [...new Set(text.match(/\[[^\]]*؟\]|\(\?\)/g) ?? [])];
     return { text: kept.join('\n'), uncertain };
+  }
+
+  async precheckEvidence(task: { title: string }, evidence: string): Promise<string> {
+    const taskWords = [...tokens(task.title)];
+    const ev = tokens(evidence);
+    const shared = taskWords.filter((w) => ev.has(w));
+    const related = taskWords.length === 0 || shared.length / taskWords.length >= 0.34;
+    return related
+      ? `فحص أولي: الدليل (${ev.size} كلمة مميزة) يتقاطع مع عنوان المهمة في: ${shared.join('، ') || 'لا شيء'}. القرار النهائي للمراجع البشري.`
+      : 'فحص أولي: لا يظهر في الدليل ما يربطه بعنوان المهمة بوضوح. يُنصح بطلب توضيح من المسؤول. القرار النهائي للمراجع البشري.';
   }
 
   async generateMinute(transcript: string, meta: { committeeName: string; title: string; date: string }): Promise<MinuteDraft> {

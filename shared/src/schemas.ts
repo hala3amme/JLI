@@ -77,3 +77,51 @@ export const APPROVAL_STATUS_AR: Record<string, string> = {
 };
 export const DECISION_CLASS_AR = { approved: 'معتمد', deferred: 'مؤجّل', rejected: 'مرفوض', withdrawn: 'مسحوب' } as const;
 export type DecisionClass = keyof typeof DECISION_CLASS_AR;
+
+// ---- Phase 3: tasks, agenda, joint meetings, messages ----
+const uuid = z.string().uuid();
+export const TASK_STATUS_AR: Record<string, string> = { open: 'جديدة', in_progress: 'قيد التنفيذ', blocked: 'معلّقة', pending_review: 'بانتظار المراجعة', closed: 'مغلقة' };
+export const createTaskSchema = z.object({
+  committeeCode: z.string().regex(/^0[0-6]$/),
+  title: z.string().trim().min(3, 'عنوان المهمة قصير جداً').max(200),
+  description: z.string().trim().max(2000).optional(),
+  ownerId: uuid,
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  decisionId: uuid.optional(),
+});
+export const taskStatusSchema = z.object({ status: z.enum(['open', 'in_progress', 'blocked']) });
+export const blockerSchema = z.object({ blockedByTaskId: uuid });
+export const evidenceSchema = z.object({ note: z.string().trim().min(10, 'صف ما أُنجز في ١٠ أحرف على الأقل').max(5000) });
+export const taskReviewSchema = z.object({ outcome: z.enum(['close', 'reject']), note: z.string().trim().max(1000).optional() });
+
+export const proposalSchema = z.object({
+  committeeCode: z.string().regex(/^0[0-6]$/),
+  title: z.string().trim().min(3, 'عنوان البند قصير جداً').max(200),
+  details: z.string().trim().max(3000).optional(),
+});
+export const proposalDecisionSchema = z.object({
+  action: z.enum(['accept', 'return', 'defer', 'reject']),
+  reason: z.string().trim().max(1000).optional(),
+  sessionId: uuid.optional(),
+});
+export const boardSessionSchema = z.object({ title: z.string().trim().min(3).max(200), sessionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
+
+export const jointRequestSchema = z.object({
+  hostCommittee: z.string().regex(/^0[0-6]$/),
+  partnerCommittee: z.string().regex(/^0[0-6]$/),
+  title: z.string().trim().min(3).max(200),
+  proposedAt: z.string().datetime(),
+});
+export const jointRespondSchema = z.object({
+  action: z.enum(['accept', 'counter', 'decline']),
+  proposedAt: z.string().datetime().optional(),
+  reason: z.string().trim().max(1000).optional(),
+});
+export const jointReviewSchema = z.object({
+  action: z.enum(['approve', 'return', 'escalate']),
+  comments: z.string().trim().max(2000).optional(),
+});
+
+export const sendMessageSchema = z.object({ fromCommittee: z.string().regex(/^0[0-6]$/), body: z.string().trim().min(1, 'الرسالة فارغة').max(5000) });
+export const accessRequestSchema = z.object({ reason: z.string().trim().min(10, 'اذكر مبرر طلب الاطلاع').max(1000) });
+export const accessDecisionSchema = z.object({ approve: z.boolean() });

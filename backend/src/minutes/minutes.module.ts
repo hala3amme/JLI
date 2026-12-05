@@ -12,6 +12,6 @@ import { MinutesService } from './minutes.service';
     { provide: AI_PROVIDER, useClass: RuleBasedProvider },
     { provide: STORAGE, useClass: LocalStorage },
   ],
-  exports: [MinutesService],
+  exports: [MinutesService, AI_PROVIDER],
 })
 export class MinutesModule {}

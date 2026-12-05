@@ -102,3 +102,25 @@ export async function makeDocx(paragraph: string, rows: string[][]): Promise<Buf
   z.file('word/document.xml', `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${paragraph}</w:t></w:r></w:p>${table}</w:body></w:document>`);
   return z.generateAsync({ type: 'nodebuffer' });
 }
+
+export const MINUTE_TEXT = [
+  'ناقش الأعضاء خطة الحملة وتكلفتها 500 دينار.',
+  'تقرر اعتماد الخطة الاولى.',
+  'تم تأجيل بند الشراكات.',
+  'رفض المجلس طلب الدعم الخارجي.',
+  'كلف الأستاذ خالد محمود بمتابعة الموردين.',
+].join('\n');
+
+/** Drives a minute through the whole wizard and the Secretariat's approval; returns its id. */
+export async function approvedMinute(h: Harness, writer: string, secretariat: string, committeeCode = '02', text = MINUTE_TEXT): Promise<string> {
+  const c = await h.call('POST', '/api/minutes', { committeeCode, title: 'اجتماع للاختبار', meetingDate: '2026-12-01' }, writer);
+  const id = c.body.id as string;
+  await h.call('POST', `/api/minutes/${id}/sources/text`, { text }, writer);
+  await h.call('POST', `/api/minutes/${id}/extract`, {}, writer);
+  await h.call('POST', `/api/minutes/${id}/lock-transcript`, {}, writer);
+  const s = await h.call('POST', `/api/minutes/${id}/submit`, {}, writer);
+  if (s.status !== 200) throw new Error(`submit failed: ${JSON.stringify(s.body)}`);
+  const a = await h.call('POST', `/api/minutes/${id}/approve`, {}, secretariat);
+  if (a.status !== 200) throw new Error(`approve failed: ${JSON.stringify(a.body)}`);
+  return id;
+}

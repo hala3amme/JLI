@@ -13,6 +13,7 @@ import {
   minuteVersions, minutesPipeline,
 } from '../db/schema';
 import { AI_PROVIDER, AiProvider, summarize } from './ai/ai.provider';
+import { extractDecisions } from './decisions';
 import { runFidelityGuard } from './fidelity';
 import { STORAGE, Storage } from '../storage/storage.service';
 import { config } from '../config';
@@ -53,9 +54,15 @@ export class MinutesService {
     if (!p) throw new NotFoundException('المحضر غير موجود');
     return p;
   }
+  /** The partner committee of a joint meeting sees the joint minute too (it is archived in both logs). */
+  private async jointPartner(ctx: Ctx, meetingRef: string) {
+    const r = await this.dbs.pool.query(
+      `SELECT j.partner_committee FROM meetings m JOIN joint_meeting_requests j ON j.id = m.joint_request_id WHERE m.meeting_ref = $1`, [meetingRef]);
+    return !!r.rowCount && this.inCommittee(ctx, r.rows[0].partner_committee);
+  }
   private async loadForView(ctx: Ctx, id: string) {
     const p = await this.load(id);
-    if (!this.canView(ctx, p.entityCode)) throw new ForbiddenException('لا تملك صلاحية الاطلاع على هذا المحضر');
+    if (!this.canView(ctx, p.entityCode) && !(await this.jointPartner(ctx, p.meetingRef))) throw new ForbiddenException('لا تملك صلاحية الاطلاع على هذا المحضر');
     return p;
   }
   private async loadForWrite(ctx: Ctx, id: string, key: number, db: Db = this.dbs.db) {
@@ -278,6 +285,11 @@ export class MinutesService {
     const p = await this.loadForWrite(ctx, id, 3);
     if (!p.transcriptLocked || !p.detailedMinuteText) throw new ConflictException('أكمل خطوات المحضر قبل الرفع');
     if (p.fidelityCheckStatus === 'flagged_contradiction') throw new ConflictException('توجد تعديلات مخالفة للأصل: استعد النص الأصلي أو أرفق مبرراً رسمياً');
+    const joint = await this.dbs.pool.query(
+      `SELECT j.partner_review FROM meetings m JOIN joint_meeting_requests j ON j.id = m.joint_request_id WHERE m.meeting_ref = $1`, [p.meetingRef]);
+    if (joint.rowCount && !['approved', 'escalated'].includes(joint.rows[0].partner_review)) {
+      throw new ConflictException('المحضر المشترك يحتاج اعتماد اللجنة الشريكة أو رفع الخلاف لأمانة السر أولاً');
+    }
     const due = new Date(Date.now() + HOURS_48);
     await this.dbs.tx(async (tx) => {
       await tx.update(minutesPipeline).set({ approvalStatus: 'submitted_to_secretariat', slaDueAt: due, wizardStep: 4 }).where(eq(minutesPipeline.id, id));
@@ -316,6 +328,11 @@ export class MinutesService {
         fidelityCheckStatus: p.fidelityCheckStatus, committeeOverrideJustification: p.committeeOverrideJustification, lockedBy: ctx.actor.id,
         lockedAt: now, reopenReason: p.versionNumber === 'v1.0' ? null : reopen?.reason ?? null,
       });
+      // decisions of the new version replace those of the previous one (Say-Do ratio counts approved only)
+      await tx.execute(sql`UPDATE decisions SET superseded_at = NOW() WHERE pipeline_id = ${id} AND superseded_at IS NULL`);
+      for (const d of extractDecisions(p.detailedMinuteText!)) {
+        await tx.execute(sql`INSERT INTO decisions (pipeline_id, committee_code, version_number, text, status) VALUES (${id}, ${p.entityCode}, ${p.versionNumber}, ${d.text}, ${d.status})`);
+      }
       // audio is deleted 90 days after the final lock (spec section 1.5)
       await tx.update(minuteSourceFiles).set({ autoDeleteAt: new Date(now.getTime() + DAYS_90) })
         .where(and(eq(minuteSourceFiles.pipelineId, id), eq(minuteSourceFiles.paneType, 'audio_pane'), isNull(minuteSourceFiles.deletedAt)));
@@ -361,8 +378,10 @@ export class MinutesService {
   async list(ctx: Ctx, committee?: string, status?: string) {
     const rows = await this.dbs.db.select({ p: minutesPipeline, m: meetings }).from(minutesPipeline)
       .innerJoin(meetings, eq(meetings.meetingRef, minutesPipeline.meetingRef)).orderBy(desc(meetings.createdAt));
+    const partnerRefs = new Set(
+      (await this.dbs.pool.query(`SELECT m.meeting_ref FROM meetings m JOIN joint_meeting_requests j ON j.id = m.joint_request_id WHERE j.partner_committee = ANY($1)`, [ctx.effective.memberships.map((x) => x.committeeCode)])).rows.map((r) => r.meeting_ref));
     return rows
-      .filter(({ p }) => this.canView(ctx, p.entityCode) && (!committee || p.entityCode === committee) && (!status || p.approvalStatus === status))
+      .filter(({ p }) => (this.canView(ctx, p.entityCode) || partnerRefs.has(p.meetingRef)) && (!committee || p.entityCode === committee) && (!status || p.approvalStatus === status))
       .map(({ p, m }) => ({ id: p.id, meetingRef: p.meetingRef, committeeCode: p.entityCode, title: m.title, meetingDate: m.meetingDate, wizardStep: p.wizardStep, approvalStatus: p.approvalStatus, versionNumber: p.versionNumber, fidelityCheckStatus: p.fidelityCheckStatus, slaDueAt: p.slaDueAt }));
   }
 
