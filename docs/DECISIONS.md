@@ -20,6 +20,7 @@ How the project got its shape, who decided what, and which choices are still gue
 | Testing | Every change ships with unit tests; at least **85 %** coverage on all code, enforced in CI |
 | Repository | Public repo `hala3amme/JLI` |
 | Change workflow | Nothing is pushed to `main` directly: every change goes through a pull request against `main` that the owner reviews and merges |
+| Merge rules on `main` | Two GitHub rulesets. *main: always* (no bypass): pull request required, CI `test` must pass on an up-to-date branch, no force push or deletion. *main: owner approval*: one approval from a code owner (`.github/CODEOWNERS` names `hala3amme`), given after the latest push; the repository admin may bypass it only through a pull request, so the owner's own pull requests merge without self-approval |
 | Commit identity | Commits use the GitHub no-reply address `5744281+hala3amme@users.noreply.github.com` (the history was rewritten once to remove a personal address) |
 
 ## Architecture decisions and why
