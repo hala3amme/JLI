@@ -293,6 +293,8 @@ pnpm test:cov    # same, and FAILS if any metric is under 85 % in any package
 
 ## Known gaps and decisions still open
 
+> The complete, up-to-date list is in [`docs/OPEN_ITEMS.md`](docs/OPEN_ITEMS.md). This section is a summary.
+
 **Decisions the client must make**
 - **AI provider.** Audio and scanned PDFs currently go through a *rule-based placeholder*, which cleans and
   structures text but **cannot transcribe speech or read scans**. The choice is a cloud AI (Gemini: best
@@ -319,6 +321,8 @@ coordinator; the meeting-quality indicators are simple heuristics, not a judgeme
 
 ## Documentation
 
+- `docs/OPEN_ITEMS.md` — **everything not finished, not verified, or not decided**, grouped by who can move it forward.
+- `docs/DECISIONS.md` — who decided what, why the architecture looks the way it does, and which choices are still guesses.
 - `docs/JLI-master-spec-v2.5.pdf` — the requirements (Arabic). `docs/spec-extracted.txt` is a rough text
   extraction (word order is jumbled, so always check the PDF).
 - `docs/brand/` — the brand guide and logo. Palette: navy `#0B1733`, gold `#D8AF5C`, support blue `#234990`,

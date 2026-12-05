@@ -48,3 +48,8 @@ Plan: https://claude.ai/artifact/Fvc28PLoTFYL9wsXedJmW2 (written in the planning
 
 ## Guesses to confirm with the client
 Role names (member, liaison, coordinator, deputy_coordinator, secretary, secretary_assistant); 2FA recovery via recovery codes + audited Secretariat reset; "conditionally locked" keys (1, 3, 6, 9, 14) are flagged in the UI but not yet restricted to liaison/facilitator; Gregorian dates with Western digits.
+
+## Where the rest is written down
+- `docs/OPEN_ITEMS.md`: every unfinished, unverified or undecided item (read this before planning new work).
+- `docs/DECISIONS.md`: decisions by the owner, architecture rationale, guesses, delivery history.
+- Permission keys 2, 8, 11 and 15 exist but no feature checks them yet.
