@@ -62,6 +62,9 @@ by who can move them forward. Spec references are to `JLI-master-spec-v2.5.pdf` 
 - **Operations**: database backup and restore procedure, monitoring and log shipping, migration rollbacks
   (migrations are forward-only).
 
+- **Automated Claude review of pull requests** is postponed until there is Anthropic API credit. The workflow is
+  ready on branch `ci/claude-pr-review` (closed PR #2): reopen it and add the `ANTHROPIC_API_KEY` repository secret.
+
 ## D. Verification debt (built, but not proven)
 
 - **`ffmpeg.wasm` audio extraction has never run against a real MP4.** Only a mocked engine is unit-tested.
