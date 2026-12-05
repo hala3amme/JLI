@@ -13,4 +13,6 @@ export const config = {
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   sessionHours: Number(process.env.SESSION_HOURS ?? 12),
   cookieName: 'jli_sid',
+  storageDir: process.env.STORAGE_DIR ?? './storage',
+  maxUploadBytes: Number(process.env.MAX_UPLOAD_MB ?? 200) * 1024 * 1024,
 };

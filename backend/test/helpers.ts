@@ -84,3 +84,21 @@ export const validMember = (over: Record<string, unknown> = {}) => ({
   username: 'newbie', fullNameAr: 'عضو جديد تجريبي', initialPassword: 'Initial-pass-12',
   memberships: [{ committeeCode: '02', role: 'member' }], permissions: [], ...over,
 });
+
+/** Raw-bytes upload, as the browser sends audio, PDF and Word files. */
+export async function upload(h: Harness, url: string, body: Buffer | string, cookie: string, type = 'application/octet-stream') {
+  const res = await h.app.inject({ method: 'POST', url, payload: body as never, headers: { cookie, 'content-type': type } });
+  return { status: res.statusCode, body: res.body ? JSON.parse(res.body) : null };
+}
+
+/** A real .docx with a paragraph and a two-row table, built in memory. */
+export async function makeDocx(paragraph: string, rows: string[][]): Promise<Buffer> {
+  const JSZip = (await import('jszip')).default;
+  const z = new JSZip();
+  z.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  const cell = (t: string) => `<w:tc><w:p><w:r><w:t>${t}</w:t></w:r></w:p></w:tc>`;
+  const table = `<w:tbl>${rows.map((r) => `<w:tr>${r.map(cell).join('')}</w:tr>`).join('')}</w:tbl>`;
+  z.file('word/document.xml', `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${paragraph}</w:t></w:r></w:p>${table}</w:body></w:document>`);
+  return z.generateAsync({ type: 'nodebuffer' });
+}

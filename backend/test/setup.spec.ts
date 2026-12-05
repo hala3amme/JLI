@@ -71,12 +71,12 @@ describe('schema guarantees', () => {
     expect(r).toEqual({ wizard_step: 1, version_number: 'v1.0', approval_status: 'draft', fidelity_check_status: 'pending', transcript_locked: false });
   });
 
-  it('cascades source files with their minute and checks categories', async () => {
+  it('never deletes minutes and checks source file categories', async () => {
     const p = (await h.pool.query(`SELECT id FROM meeting_minutes_pipeline WHERE meeting_ref='M3'`)).rows[0].id;
     await expect(h.pool.query(`INSERT INTO minute_source_files (pipeline_id, pane_type, original_filename, file_category, storage_bucket_path) VALUES ($1,'audio_pane','a.mp4','video','x')`, [p])).rejects.toThrow();
     await h.pool.query(`INSERT INTO minute_source_files (pipeline_id, pane_type, original_filename, file_category, storage_bucket_path) VALUES ($1,'audio_pane','a.m4a','audio_normalized','x')`, [p]);
-    await h.pool.query(`DELETE FROM meeting_minutes_pipeline WHERE id=$1`, [p]);
-    expect((await h.pool.query(`SELECT COUNT(*)::int n FROM minute_source_files`)).rows[0].n).toBe(0);
+    await expect(h.pool.query(`DELETE FROM meeting_minutes_pipeline WHERE id=$1`, [p])).rejects.toThrow(/never deleted/);
+    expect((await h.pool.query(`SELECT COUNT(*)::int n FROM minute_source_files`)).rows[0].n).toBe(1);
   });
 });
 

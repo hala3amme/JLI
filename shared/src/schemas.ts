@@ -51,3 +51,29 @@ export const viewAsStartSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateMemberInput = z.infer<typeof createMemberSchema>;
 export type PermissionGrantInput = z.infer<typeof permissionGrantSchema>;
+
+// ---- Minutes (phase 2) ----
+export const createMinuteSchema = z.object({
+  committeeCode: z.string().regex(/^0[0-6]$/),
+  title: z.string().trim().min(3, 'عنوان الاجتماع قصير جداً').max(200),
+  meetingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'تاريخ غير صالح'),
+});
+export const textSourceSchema = z.object({ text: z.string().trim().min(10, 'النص قصير جداً').max(500_000) });
+export const transcriptEditSchema = z.object({ text: z.string().trim().min(1).max(1_000_000) });
+export const detailedEditSchema = z.object({ text: z.string().trim().min(1).max(1_000_000) });
+export const resolveFlagSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('revert') }),
+  z.object({ action: z.literal('justify'), justification: z.string().trim().min(10, 'اكتب مبرراً رسمياً (١٠ أحرف على الأقل)').max(2000) }),
+]);
+export const returnMinuteSchema = z.object({ comments: z.array(z.string().trim().min(3).max(2000)).min(1, 'أضف تعليقاً واحداً على الأقل') });
+export const reopenRequestSchema = z.object({ reason: z.string().trim().min(10, 'اذكر سبب إعادة الفتح').max(2000) });
+export const reopenDecisionSchema = z.object({ approve: z.boolean(), note: z.string().trim().max(1000).optional() });
+
+export const APPROVAL_STATUS_AR: Record<string, string> = {
+  draft: 'مسودة',
+  submitted_to_secretariat: 'بانتظار أمانة السر',
+  returned_word_comments: 'أُعيد بتعليقات',
+  locked_published: 'معتمد ومقفل',
+};
+export const DECISION_CLASS_AR = { approved: 'معتمد', deferred: 'مؤجّل', rejected: 'مرفوض', withdrawn: 'مسحوب' } as const;
+export type DecisionClass = keyof typeof DECISION_CLASS_AR;

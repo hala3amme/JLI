@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  bigserial, boolean, integer, jsonb, pgTable, smallint, text, timestamp, uuid, varchar,
+  bigserial, boolean, date, integer, jsonb, pgTable, smallint, text, timestamp, uuid, varchar,
 } from 'drizzle-orm/pg-core';
 
 const tz = (name: string) => timestamp(name, { withTimezone: true });
@@ -106,4 +106,120 @@ export const auditLogs = pgTable('audit_logs', {
   createdAt: tz('created_at').notNull().defaultNow(),
   prevHash: text('prev_hash'),
   rowHash: text('row_hash'),
+});
+
+export const meetings = pgTable('meetings', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  meetingRef: varchar('meeting_ref', { length: 40 }).notNull().unique(),
+  committeeCode: varchar('committee_code', { length: 10 }).notNull(),
+  title: text('title').notNull(),
+  meetingDate: date('meeting_date').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: tz('created_at').notNull().defaultNow(),
+});
+
+export const minutesPipeline = pgTable('meeting_minutes_pipeline', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  meetingRef: varchar('meeting_ref', { length: 40 }).notNull().unique(),
+  entityCode: varchar('entity_code', { length: 10 }).notNull(),
+  wizardStep: smallint('wizard_step').notNull().default(1),
+  rawTranscript: text('raw_transcript'),
+  purifiedTranscript: text('purified_transcript'),
+  transcriptLocked: boolean('transcript_locked').notNull().default(false),
+  transcriptLockedAt: tz('transcript_locked_at'),
+  transcriptLockedBy: uuid('transcript_locked_by'),
+  detailedMinuteText: text('detailed_minute_text'),
+  fidelityCheckStatus: varchar('fidelity_check_status', { length: 30 }).default('pending'),
+  fidelityMismatchDetails: text('fidelity_mismatch_details'),
+  committeeOverrideJustification: text('committee_override_justification'),
+  summaryMinuteText: text('summary_minute_text'),
+  summarySyncedAt: tz('summary_synced_at'),
+  versionNumber: varchar('version_number', { length: 10 }).notNull().default('v1.0'),
+  approvalStatus: varchar('approval_status', { length: 30 }).notNull().default('draft'),
+  slaDueAt: tz('sla_due_at'),
+  lockedBySecretariat: uuid('locked_by_secretariat'),
+  lockedAt: tz('locked_at'),
+  createdAt: tz('created_at').defaultNow(),
+});
+
+export const minuteSourceFiles = pgTable('minute_source_files', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  pipelineId: uuid('pipeline_id').notNull(),
+  paneType: varchar('pane_type', { length: 15 }).notNull(),
+  originalFilename: text('original_filename').notNull(),
+  fileCategory: varchar('file_category', { length: 30 }).notNull(),
+  videoTrackStripped: boolean('video_track_stripped').default(false),
+  audioNormalized16khz: boolean('audio_normalized_16khz').default(false),
+  storageBucketPath: text('storage_bucket_path').notNull(),
+  autoDeleteAt: tz('auto_delete_at'),
+  deletedAt: tz('deleted_at'),
+  createdAt: tz('created_at').defaultNow(),
+});
+
+export const minuteGenerated = pgTable('minute_generated', {
+  pipelineId: uuid('pipeline_id').primaryKey(),
+  detailedText: text('detailed_text').notNull(),
+  decisionsJson: jsonb('decisions_json').notNull().default([]),
+  provider: varchar('provider', { length: 30 }).notNull(),
+  generatedAt: tz('generated_at').notNull().defaultNow(),
+});
+
+export const fidelityFlags = pgTable('fidelity_flags', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  pipelineId: uuid('pipeline_id').notNull(),
+  category: varchar('category', { length: 12 }).notNull(),
+  originalText: text('original_text'),
+  editedText: text('edited_text').notNull(),
+  detail: text('detail').notNull(),
+  resolution: varchar('resolution', { length: 10 }),
+  justification: text('justification'),
+  createdAt: tz('created_at').notNull().defaultNow(),
+  resolvedAt: tz('resolved_at'),
+  resolvedBy: uuid('resolved_by'),
+});
+
+export const minuteVersions = pgTable('minute_versions', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  pipelineId: uuid('pipeline_id').notNull(),
+  versionNumber: varchar('version_number', { length: 10 }).notNull(),
+  detailedMinuteText: text('detailed_minute_text').notNull(),
+  summaryMinuteText: text('summary_minute_text').notNull(),
+  fidelityCheckStatus: varchar('fidelity_check_status', { length: 30 }),
+  committeeOverrideJustification: text('committee_override_justification'),
+  lockedBy: uuid('locked_by').notNull(),
+  lockedAt: tz('locked_at').notNull().defaultNow(),
+  reopenReason: text('reopen_reason'),
+});
+
+export const minuteComments = pgTable('minute_comments', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  pipelineId: uuid('pipeline_id').notNull(),
+  authorId: uuid('author_id').notNull(),
+  body: text('body').notNull(),
+  versionNumber: varchar('version_number', { length: 10 }).notNull(),
+  createdAt: tz('created_at').notNull().defaultNow(),
+});
+
+export const minuteReopenRequests = pgTable('minute_reopen_requests', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  pipelineId: uuid('pipeline_id').notNull(),
+  requestedBy: uuid('requested_by').notNull(),
+  reason: text('reason').notNull(),
+  status: varchar('status', { length: 10 }).notNull().default('pending'),
+  slaDueAt: tz('sla_due_at').notNull(),
+  decidedBy: uuid('decided_by'),
+  decidedAt: tz('decided_at'),
+  decisionNote: text('decision_note'),
+  createdAt: tz('created_at').notNull().defaultNow(),
+});
+
+export const aiJobs = pgTable('ai_jobs', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  pipelineId: uuid('pipeline_id'),
+  agent: smallint('agent').notNull(),
+  provider: varchar('provider', { length: 30 }).notNull(),
+  status: varchar('status', { length: 10 }).notNull().default('running'),
+  error: text('error'),
+  createdAt: tz('created_at').notNull().defaultNow(),
+  finishedAt: tz('finished_at'),
 });
