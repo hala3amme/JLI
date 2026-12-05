@@ -11,13 +11,14 @@ import { DbModule } from './db/db';
 import { MembersController } from './members/members.controller';
 import { MembersService } from './members/members.service';
 import { MinutesModule } from './minutes/minutes.module';
+import { AnalysisModule } from './phase4.module';
 import { WorkspacesModule } from './phase3.module';
 import { ReferenceController } from './reference/reference.controller';
 import { ViewAsController } from './viewas/viewas.controller';
 import { ViewAsService } from './viewas/viewas.service';
 
 @Module({
-  imports: [DbModule, AuditModule, MinutesModule, WorkspacesModule],
+  imports: [DbModule, AuditModule, MinutesModule, WorkspacesModule, AnalysisModule],
   controllers: [AuthController, MembersController, AuditController, ViewAsController, ReferenceController],
   providers: [
     AuthService, MembersService, ViewAsService, PermissionsService,

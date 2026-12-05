@@ -22,7 +22,7 @@ export class TasksService {
     return t;
   }
 
-  async create(ctx: Ctx, i: { committeeCode: string; title: string; description?: string; ownerId: string; dueDate?: string; decisionId?: string }) {
+  async create(ctx: Ctx, i: { committeeCode: string; title: string; description?: string; ownerId: string; dueDate?: string; decisionId?: string; milestoneId?: string }) {
     needKey(ctx, 5);
     needMember(ctx, i.committeeCode);
     const owner = await this.dbs.pool.query(
@@ -33,10 +33,14 @@ export class TasksService {
       const d = await this.dbs.pool.query('SELECT committee_code, status, superseded_at FROM decisions WHERE id = $1', [i.decisionId]);
       if (!d.rowCount || d.rows[0].committee_code !== i.committeeCode) throw new BadRequestException('القرار غير موجود في هذه اللجنة');
     }
+    if (i.milestoneId) {
+      const m = await this.dbs.pool.query('SELECT committee_code FROM milestones WHERE id = $1', [i.milestoneId]);
+      if (!m.rowCount || m.rows[0].committee_code !== i.committeeCode) throw new BadRequestException('المحطة غير موجودة في هذه اللجنة');
+    }
     return this.dbs.withClient(async (c) => {
       const r = await c.query(
-        `INSERT INTO tasks (committee_code, title, description, owner_id, created_by, decision_id, due_date) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-        [i.committeeCode, i.title, i.description ?? null, i.ownerId, ctx.actor.id, i.decisionId ?? null, i.dueDate ?? null]);
+        `INSERT INTO tasks (committee_code, title, description, owner_id, created_by, decision_id, due_date, milestone_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        [i.committeeCode, i.title, i.description ?? null, i.ownerId, ctx.actor.id, i.decisionId ?? null, i.dueDate ?? null, i.milestoneId ?? null]);
       await this.audit.logRaw(c, { actorId: ctx.actor.id, action: 'task.created', target: `task:${r.rows[0].id}`, details: { title: i.title, ownerId: i.ownerId }, ctx });
       return { id: r.rows[0].id as string };
     });

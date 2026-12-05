@@ -88,6 +88,7 @@ export const createTaskSchema = z.object({
   ownerId: uuid,
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   decisionId: uuid.optional(),
+  milestoneId: uuid.optional(),
 });
 export const taskStatusSchema = z.object({ status: z.enum(['open', 'in_progress', 'blocked']) });
 export const blockerSchema = z.object({ blockedByTaskId: uuid });
@@ -125,3 +126,32 @@ export const jointReviewSchema = z.object({
 export const sendMessageSchema = z.object({ fromCommittee: z.string().regex(/^0[0-6]$/), body: z.string().trim().min(1, 'الرسالة فارغة').max(5000) });
 export const accessRequestSchema = z.object({ reason: z.string().trim().min(10, 'اذكر مبرر طلب الاطلاع').max(1000) });
 export const accessDecisionSchema = z.object({ approve: z.boolean() });
+
+// ---- Phase 4: timeline, reports, exports ----
+export const TIMELINE_LEVELS = ['weekly', 'biweekly', 'monthly', 'quarterly'] as const;
+export const TIMELINE_LEVEL_AR: Record<(typeof TIMELINE_LEVELS)[number], string> = { weekly: 'أسبوعي', biweekly: 'نصف شهري', monthly: 'شهري', quarterly: 'ربع سنوي' };
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'تاريخ غير صالح');
+export const milestoneSchema = z.object({
+  committeeCode: z.string().regex(/^0[0-6]$/),
+  title: z.string().trim().min(3, 'عنوان المحطة قصير جداً').max(200),
+  level: z.enum(TIMELINE_LEVELS),
+  plannedDate: isoDay,
+  decisionId: z.string().uuid().optional(),
+  parentId: z.string().uuid().optional(),
+});
+export const milestoneDoneSchema = z.object({ actualDate: isoDay });
+export const REPORT_TYPES_AR = { weekly: 'تقرير أسبوعي (داخلي)', biweekly: 'تقرير نصف شهري (داخلي)', monthly: 'التقرير الشهري للهيئة العامة' } as const;
+export const reportSchema = z.object({
+  type: z.enum(['weekly', 'biweekly', 'monthly']),
+  periodStart: isoDay,
+  periodEnd: isoDay,
+  includeShadow: z.boolean().default(false),
+});
+export const correctionSchema = z.object({
+  errorDetails: z.string().trim().min(5, 'اكتب تفاصيل الخطأ'),
+  previousText: z.string().trim().min(1, 'اكتب النص السابق'),
+  amendedText: z.string().trim().min(1, 'اكتب النص المعدّل'),
+  causes: z.string().trim().min(5, 'اكتب أسباب الخطأ'),
+  responsible: z.string().trim().min(2, 'اكتب المسؤول'),
+  prevention: z.string().trim().min(5, 'اكتب آلية عدم التكرار'),
+});

@@ -1,6 +1,9 @@
 import { Global, Inject, Injectable, Module, OnModuleDestroy } from '@nestjs/common';
 import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { Pool, PoolClient } from 'pg';
+import { Pool, PoolClient, types } from 'pg';
+
+// DATE columns are plain calendar days: keep them as 'YYYY-MM-DD' strings so server time zone never shifts them.
+types.setTypeParser(1082, (v: string) => v);
 import { config } from '../config';
 import * as schema from './schema';
 
