@@ -20,6 +20,7 @@ How the project got its shape, who decided what, and which choices are still gue
 | Testing | Every change ships with unit tests; at least **85 %** coverage on all code, enforced in CI |
 | Repository | Public repo `hala3amme/JLI` |
 | Change workflow | Nothing is pushed to `main` directly: every change goes through a pull request against `main` that the owner reviews and merges |
+| Bot review | Claude reviews every pull request against `main` through a GitHub Action (`anthropics/claude-code-action`, API key, no GitHub App) and comments; it never approves or merges |
 | Commit identity | Commits use the GitHub no-reply address `5744281+hala3amme@users.noreply.github.com` (the history was rewritten once to remove a personal address) |
 
 ## Architecture decisions and why

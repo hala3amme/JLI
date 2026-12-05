@@ -1,0 +1,61 @@
+name: Claude Review
+
+# Claude reviews every pull request against main and posts its findings as comments.
+# The owner reads the review and decides whether to merge; the bot never approves or merges.
+# Needs the repository secret ANTHROPIC_API_KEY (Settings > Secrets and variables > Actions).
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, ready_for_review, reopened]
+
+# A new push cancels the review still running on the previous one, so only the latest commit is billed.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  claude-review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The workflow's own token, so no Claude GitHub App is needed; comments come from github-actions[bot].
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          use_sticky_comment: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request for the JLI governance platform. Read CLAUDE.md first: its hard rules and
+            testing rules are the project's requirements. Report only real problems, most severe first; do not
+            praise and do not restate the diff.
+
+            Check in particular:
+            1. Correctness bugs and missing edge cases in the changed code.
+            2. Security: every rule must be enforced in the backend (SessionGuard, needKey/needMember/canSeeCommittee),
+               never only in the frontend; View As must stay read-only; no secrets or personal data in code or logs.
+            3. Governance guarantees: the audit row is written in the same transaction as the action
+               (AuditService.log(..., tx) or logRaw(client, ...)); nothing updates or deletes audit_logs; members are
+               frozen, never deleted; locked transcripts, approved minutes and published reports are never edited.
+            4. Migrations: new SQL migrations are forward-only and never change an existing migration file.
+            5. Frontend: user-facing strings are Arabic; layout uses logical utilities (ms-, ps-, text-start), never
+               left/right; brand colours come from the tokens in frontend/src/index.css.
+            6. Tests: every change ships with tests in each package it touches (backend specs against the real
+               database, frontend tests with installApi()), and shared/ changes keep the build in step.
+
+            Post each specific issue as an inline comment on the line it concerns, with a concrete fix. Then post
+            one top-level comment with a short summary: the number of issues by severity, or "No issues found".
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
